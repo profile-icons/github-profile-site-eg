@@ -14,10 +14,14 @@ const repoName =
 
 export default defineConfig({
   site: config.siteUrl,
-  base: repoName,
+  base: `/${repoName.replace(/^\/+|\/+$/g, "")}`,
   output: "static",
-  trailingSlash: "never",
-  integrations: [sitemap()],
+  trailingSlash: "always",
+  integrations: [
+    sitemap({
+      filter: (page) => !/\/404(?:\.html)?\/?$/.test(new URL(page).pathname),
+    }),
+  ],
   build: {
     format: "directory",
   },

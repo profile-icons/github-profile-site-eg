@@ -306,9 +306,13 @@ type Translation = {
       root.dataset.appliedLocale = translation.localeNorm;
       document.title = translation.title;
 
-      const ogTitle = document.querySelector('meta[property="og:title"]');
-      if (ogTitle) {
-        ogTitle.setAttribute("content", translation.title);
+      for (const selector of [
+        'meta[property="og:title"]',
+        'meta[name="twitter:title"]',
+      ]) {
+        document
+          .querySelector(selector)
+          ?.setAttribute("content", translation.title);
       }
 
       const taglines = document.querySelectorAll<HTMLElement>(

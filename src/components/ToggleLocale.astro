@@ -15,7 +15,7 @@ const isLocaleDialog: boolean = sortedLocales.length > 2;
 <button
   id="i18n-toggle"
   type="button"
-  class="i18n-toggle group "
+  class="i18n-toggle group"
   aria-label={isLocaleDialog ? "Choose language" : "Switch language"}
   aria-expanded={isLocaleDialog ? "false" : undefined}
   aria-controls={isLocaleDialog ? "i18n-dialog" : undefined}
@@ -80,7 +80,7 @@ const isLocaleDialog: boolean = sortedLocales.length > 2;
               data-i18n-locale-option={locale}
               aria-pressed="false"
             >
-              <span lang={locale} dir="auto" data-i18n-locale-name>
+              <span dir="auto" data-i18n-locale-name>
                 {locale}
               </span>
               <small dir="ltr" class="v-togglelocale-10">
@@ -106,14 +106,28 @@ const root: HTMLElement = document.documentElement;
 const dialog: HTMLDialogElement | null =
   document.querySelector<HTMLDialogElement>("#i18n-dialog");
 
-const languageName = (locale: string, displayLocale: string): string => {
+const intlLocale = (locale: string): string =>
+  localeNorm(locale) === "ns" ? "nso" : locale.replaceAll("_", "-");
+
+const displayNames = (locale: string): Intl.DisplayNames | undefined => {
   try {
-    const value: string | undefined = new Intl.DisplayNames([displayLocale], {
+    return new Intl.DisplayNames([intlLocale(locale), "en"], {
       type: "language",
-    }).of(locale);
-    return value && value !== locale ? value : locale;
+      fallback: "none",
+    });
   } catch {
-    return locale;
+    return undefined;
+  }
+};
+
+const languageName = (
+  locale: string,
+  names: Intl.DisplayNames | undefined,
+): string | undefined => {
+  try {
+    return names?.of(intlLocale(locale));
+  } catch {
+    return undefined;
   }
 };
 
@@ -136,42 +150,41 @@ if (button instanceof HTMLButtonElement) {
       )
     : [];
 
-  for (const option of options) {
-    const locale: string = option.dataset.i18nLocaleOption ?? "";
-    const nativeName: string = languageName(locale, locale);
-    const englishName: string = languageName(locale, "en");
-    const name: HTMLElement | null = option.querySelector<HTMLElement>(
-      "[data-i18n-locale-name]",
-    );
+  const englishNames = displayNames("en");
+  let lastLocale = "";
 
-    if (name) name.textContent = nativeName;
-    option.dataset.i18nSearch = `${nativeName} ${englishName} ${locale}`;
-    option.dataset.i18nSort = englishName;
-  }
+  const syncOptions = (locale: string): void => {
+    const displayLocale = intlLocale(locale || "en");
+    if (displayLocale === lastLocale) return;
+    lastLocale = displayLocale;
 
-  const localeCollator = new Intl.Collator("en", {
-    sensitivity: "base",
-    numeric: true,
-  });
-  options.sort((a, b) =>
-    localeCollator.compare(a.dataset.i18nSort ?? "", b.dataset.i18nSort ?? ""),
-  );
-  optionsContainer?.append(...options);
+    const names = displayNames(displayLocale);
+    const resolvedLocale = names?.resolvedOptions().locale ?? "en";
+    const collator = new Intl.Collator(resolvedLocale, {
+      sensitivity: "base",
+      numeric: true,
+    });
 
-  const syncLabel = (): void => {
-    const locale: string = root.dataset.locale || root.lang || "";
-    const cur: string = locale ? ` Current language: ${locale}.` : "";
-    const action: string = dialog ? "Choose language." : "Switch language.";
-    button.setAttribute("aria-label", `${action}${cur}`);
-    if (tooltipLocale) tooltipLocale.textContent = locale || "—";
-
-    const norm: string = localeNorm(locale);
     for (const option of options) {
-      option.setAttribute(
-        "aria-pressed",
-        String(localeNorm(option.dataset.i18nLocaleOption ?? "") === norm),
-      );
+      const target = option.dataset.i18nLocaleOption ?? "";
+      const localizedName = languageName(target, names);
+      const englishName = languageName(target, englishNames) ?? target;
+      const nativeName = languageName(target, displayNames(target)) ?? target;
+      const label = localizedName ?? englishName;
+      const name = option.querySelector<HTMLElement>("[data-i18n-locale-name]");
+
+      if (name) {
+        name.textContent = label;
+        name.lang = localizedName ? resolvedLocale : "en";
+      }
+      option.dataset.i18nSearch = `${label} ${nativeName} ${englishName} ${target}`;
+      option.dataset.i18nSort = label;
     }
+
+    options.sort((a, b) =>
+      collator.compare(a.dataset.i18nSort ?? "", b.dataset.i18nSort ?? ""),
+    );
+    optionsContainer?.append(...options);
   };
 
   const filterOptions = (): void => {
@@ -194,6 +207,25 @@ if (button instanceof HTMLButtonElement) {
     if (empty) empty.hidden = visible > 0;
   };
 
+  const syncLabel = (): void => {
+    const locale: string = root.dataset.locale || root.lang || "";
+    const cur: string = locale ? ` Current language: ${locale}.` : "";
+    const action: string = dialog ? "Choose language." : "Switch language.";
+    button.setAttribute("aria-label", `${action}${cur}`);
+    if (tooltipLocale) tooltipLocale.textContent = locale || "—";
+
+    syncOptions(locale);
+    filterOptions();
+
+    const norm: string = localeNorm(locale);
+    for (const option of options) {
+      option.setAttribute(
+        "aria-pressed",
+        String(localeNorm(option.dataset.i18nLocaleOption ?? "") === norm),
+      );
+    }
+  };
+
   syncLabel();
 
   button.addEventListener("click", (): void => {
@@ -203,7 +235,6 @@ if (button instanceof HTMLButtonElement) {
     }
 
     if (search) search.value = "";
-    filterOptions();
     syncLabel();
     dialog.showModal();
     button.setAttribute("aria-expanded", "true");
@@ -245,6 +276,7 @@ if (button instanceof HTMLButtonElement) {
     }
   });
 
-  window.addEventListener("i18n-toggle-readme", syncLabel);
+  const localeObserver = new MutationObserver(syncLabel);
+  localeObserver.observe(root, { attributes: true, attributeFilter: ["lang"] });
 }
 </script>

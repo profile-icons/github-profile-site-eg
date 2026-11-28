@@ -1,4 +1,4 @@
-# GitHub Profile Site
+# [GitHub Profile Site](https://github.com/profile-icons/github-profile-site)
 
 Deploy your GitHub user or org profile as a site with:
 
@@ -320,7 +320,7 @@ Each entry in the **links** `{key: value}` object maps a platform/icon ID (`key`
   "theme": "github_soft",
   "themeColor": "",
   "style": "aurora",
-  "organizations": ["profile-icons", "uni-projects-demos", "uni-git-projects"],
+  "organizations": ["myanzac", "profile-icons", "uni-projects-demos", "uni-git-projects"],
   "language": "en",
   "locales": [
     "en",
@@ -347,52 +347,17 @@ Each entry in the **links** `{key: value}` object maps a platform/icon ID (`key`
     "cs"
   ],
   "links": {
-    "buymeacoffee": "https://buymeacoffee.com/kofi.kiwi",
+    "buymeacoffee": "https://buymeacoffee.com/kawhe.kiwi",
     "github": "https://r055a.github.io/r055a/",
     "huggingface": "https://huggingface.co/r055a",
     "kaggle": "https://www.kaggle.com/r055a20",
-    "ko-fi": "https://ko-fi.com/kawhe_kiwi",
-    "x": "https://x.com/r0S5a",
+    "x": "https://x.com/kawhekiwi",
     "youtube": "https://youtube.com/@whatevername"
   },
   "gaId": ""
 }
 ```
 
-# Install
+# More
 
-```Bash
-npm install
-```
-
-
-```Bash
-bash scripts/build-i18n.sh
-```
-
-## i18n
-
-```Bash
-npm run i18n
-```
-
-# Run
-
-```Bash
-npm run dev
-```
-
-# Build
-
-```Bash
-npm run build
-npm run preview
-```
-
-# Contribute
-
-Before making an Issue-linked Pull Request, verify it passes CI checks:
-
-```Bash
-npm run verify:fix
-```
+Refer to [GitHub Profile Site](https://github.com/profile-icons/github-profile-site).

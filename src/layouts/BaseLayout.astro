@@ -1,6 +1,7 @@
 ---
 import "../style.scss";
 import "../styles/_star_wars.scss";
+import { openGraphLocale } from "../lib/seo";
 import type { SiteData, SourceProfile } from "../lib/site";
 
 interface Props {
@@ -10,6 +11,8 @@ interface Props {
   url?: URL;
   imageUrl?: string;
   imageAlt?: string;
+  ogType?: "website" | "profile";
+  twitterCard?: "summary" | "summary_large_image";
   language?: string;
   useThemeColor?: boolean;
   data?: Record<string, unknown>;
@@ -27,6 +30,8 @@ const {
   url,
   imageUrl,
   imageAlt,
+  ogType = "website",
+  twitterCard = "summary",
   language = "en",
   useThemeColor = true,
   data,
@@ -38,6 +43,8 @@ const {
 } = Astro.props;
 
 const baseUrl: string | undefined = url?.href;
+const siteName = siteData.config.tabName?.trim() || siteData.config.githubName;
+const ogLocale = openGraphLocale(language);
 const gaId: string = siteData.config.gaId.trim();
 if (gaId && !/^G-[A-Z0-9]+$/.test(gaId)) {
   throw new Error(`Invalid Google Analytics measurement ID: ${gaId}`);
@@ -155,7 +162,9 @@ const i18n: string | undefined =
     <title>{title}</title>
     <meta
       name="robots"
-      content={isNoindex ? "noindex, nofollow" : "max-image-preview:large"}
+      content={isNoindex
+        ? "noindex, nofollow"
+        : "index, follow, max-image-preview:large"}
     >
 
     <link
@@ -168,6 +177,7 @@ const i18n: string | undefined =
       <>
         <meta name="description" content={description} />
         <meta property="og:description" content={description} />
+        <meta name="twitter:description" content={description} />
       </>
     )}
 
@@ -178,13 +188,23 @@ const i18n: string | undefined =
       </>
     )}
 
-    <meta property="og:type" content="profile">
+    <meta property="og:type" content={ogType}>
+    <meta property="og:site_name" content={siteName}>
     <meta property="og:title" content={title}>
+    {ogLocale && <meta property="og:locale" content={ogLocale} />}
+    <meta name="twitter:card" content={twitterCard}>
+    <meta name="twitter:title" content={title}>
 
     {imageUrl && (
       <>
         <meta property="og:image" content={imageUrl} />
-        {imageAlt && <meta property="og:image:alt" content={imageAlt} />}
+        <meta name="twitter:image" content={imageUrl} />
+        {imageAlt && (
+          <>
+            <meta property="og:image:alt" content={imageAlt} />
+            <meta name="twitter:image:alt" content={imageAlt} />
+          </>
+        )}
       </>
     )}
 
